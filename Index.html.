@@ -1,0 +1,283 @@
+!DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Школьный таймер 8А</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+
+  margin: 0;
+
+  padding: 20px;
+
+  background: #101827;
+
+  color: white;
+
+  font-family: Arial, sans-serif;
+
+  text-align: center;
+
+}
+
+.container {
+
+  max-width: 430px;
+
+  margin: 20px auto;
+
+}
+
+h1 { font-size: 26px; }
+
+.clock {
+
+  font-size: 52px;
+
+  font-weight: bold;
+
+  margin: 25px 0;
+
+}
+
+.panel {
+
+  background: #202d42;
+
+  border-radius: 18px;
+
+  padding: 20px;
+
+  margin: 15px 0;
+
+}
+
+.status {
+
+  font-size: 23px;
+
+  font-weight: bold;
+
+}
+
+.timer {
+
+  font-size: 38px;
+
+  color: #62e6a5;
+
+  margin-top: 12px;
+
+  font-weight: bold;
+
+}
+
+table {
+
+  width: 100%;
+
+  border-collapse: collapse;
+
+  margin-top: 10px;
+
+}
+
+td, th {
+
+  padding: 12px 5px;
+
+  border-bottom: 1px solid #40506a;
+
+}
+
+th { color: #9eb7d8; }
+
+.active {
+
+  background: #28523f;
+
+  border-radius: 8px;
+
+}
+
+.small { color: #aab8ca; font-size: 14px; }
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Школьный таймер</h1>
+
+  <div class="small">8А • Расписание звонков</div>
+
+  <div class="clock" id="clock">00:00:00</div>
+
+  <div class="panel">
+
+    <div class="status" id="status">Загрузка...</div>
+
+    <div class="timer" id="timer">00:00</div>
+
+    <div class="small" id="description"></div>
+
+  </div>
+
+  <div class="panel">
+
+    <h2>Расписание звонков</h2>
+
+    <table>
+
+      <thead>
+
+        <tr><th>Урок</th><th>Начало</th><th>Конец</th></tr>
+
+      </thead>
+
+      <tbody id="schedule"></tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+<script>
+
+const lessons = [
+
+  ["08:30", "09:10"],
+
+  ["09:20", "10:00"],
+
+  ["10:20", "11:00"],
+
+  ["11:20", "12:00"],
+
+  ["12:10", "12:50"],
+
+  ["13:00", "13:40"],
+
+  ["13:50", "14:30"]
+
+];
+
+function minutes(time) {
+
+  const [h, m] = time.split(":").map(Number);
+
+  return h * 60 + m;
+
+}
+
+function update() {
+
+  const now = new Date();
+
+  const current = now.getHours() * 60 + now.getMinutes();
+
+  const seconds = now.getSeconds();
+
+  document.getElementById("clock").textContent =
+
+    now.toLocaleTimeString("ru-RU");
+
+  let status = "Уроки закончились";
+
+  let target = null;
+
+  let description = "До завтра!";
+
+  let activeLesson = -1;
+
+  for (let i = 0; i < lessons.length; i++) {
+
+    const start = minutes(lessons[i][0]);
+
+    const end = minutes(lessons[i][1]);
+
+    if (current >= start && current < end) {
+
+      status = "Идёт урок " + (i + 1);
+
+      target = end;
+
+      description = "До конца урока";
+
+      activeLesson = i;
+
+      break;
+
+    }
+
+    if (current < start) {
+
+      status = i === 0 ? "До начала уроков" : "Перемена";
+
+      target = start;
+
+      description = "До начала урока " + (i + 1);
+
+      break;
+
+    }
+
+  }
+
+  if (target !== null) {
+
+    let remaining = target * 60 - (current * 60 + seconds);
+
+    const mins = Math.floor(remaining / 60);
+
+    const secs = remaining % 60;
+
+    document.getElementById("timer").textContent =
+
+      String(mins).padStart(2, "0") + ":" +
+
+      String(secs).padStart(2, "0");
+
+  } else {
+
+    document.getElementById("timer").textContent = "00:00";
+
+  }
+
+  document.getElementById("status").textContent = status;
+
+  document.getElementById("description").textContent = description;
+
+  document.querySelectorAll("#schedule tr").forEach((row, i) => {
+
+    row.classList.toggle("active", i === activeLesson);
+
+  });
+
+}
+
+document.getElementById("schedule").innerHTML =
+
+  lessons.map((lesson, i) =>
+
+    `<tr><td>${i + 1}</td><td>${lesson[0]}</td><td>${lesson[1]}</td></tr>`
+
+  ).join("");
+
+update();
+
+setInterval(update, 1000);
