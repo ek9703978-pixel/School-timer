@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<title>Моё расписание</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0d1220;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.card{max-width:440px;margin:auto;padding:22px;background:#192235;border-radius:24px}
+h1{font-size:22px;margin:0 0 16px}
+.clock{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums}
+.muted{color:#aab7cf;font-size:13px}
+.status{margin-top:22px;color:#a9c0ff;font-weight:700}
+.timer{font-size:62px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0}
+.progress{height:8px;background:#303d55;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:#78a0ff}
+.next{margin:16px 0;padding:14px;background:#24334f;border-radius:14px}
+.next strong{display:block;margin-top:5px;font-size:18px}
+h2{font-size:17px;margin:22px 0 10px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px;margin-top:7px;background:#253149;border-radius:12px;font-size:14px}
+.item.active{outline:2px solid #82a7ff;background:#344c78}
+.item .time{white-space:nowrap;color:#c4cee1}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>📚 Моё расписание · 8А</h1>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="muted" id="date"></div>
+  <div class="status" id="status">Загрузка…</div>
+  <div class="timer" id="timer">--:--</div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="muted" id="ends"></div>
+  <div class="next">
+    <div class="muted">СЛЕДУЮЩИЙ УРОК</div>
+    <strong id="nextName">Пока не задано</strong>
+    <div class="muted" id="nextTime">Добавим предметы, когда получишь расписание</div>
+  </div>
+  <h2>Звонки</h2>
+  <div id="schedule"></div>
+  <p class="muted">Пока указаны только времена. Названия предметов добавим, когда школа пришлёт расписание.</p>
+</div>
+<script>
+const startTimes = ["08:30","09:20","10:20","11:20","12:10","13:00","13:50"];
+const lessonNames = ["Урок 1","Урок 2","Урок 3","Урок 4","Урок 5","Урок 6","Урок 7"];
+const breakLengths = [10,20,20,10,10,10];
+const lessonLength = 40;
+
+function mins(t){const [h,m]=t.split(":").map(Number);return h*60+m;}
+const events=[];
+startTimes.forEach((t,i)=>{
+  const s=mins(t), e=s+lessonLength;
+  events.push({name:lessonNames[i],start:s,end:e,type:"lesson",index:i});
+  if(i<6) events.push({name:"Перемена",start:e,end:e+breakLengths[i],type:"break"});
+});
+function fmt(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+function update(){
+  const d=new Date(), now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+  document.getElementById("clock").textContent=d.toLocaleTimeString("ru-RU");
+  document.getElementById("date").textContent=d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+  const active=events.findIndex(x=>now>=x.start&&now<x.end);
+  const nextLesson=events.find(x=>x.type==="lesson"&&x.start>now);
+  let status="🎉 Занятия на сегодня закончились";
+  let remaining=0, progress=0, endText="";
+  if(active>=0){
+    const x=events[active];
+    remaining=Math.max(0,Math.ceil((x.end-now)*60));
+    progress=((now-x.start)/(x.end-x.start))*100;
+    status=x.type==="lesson"?"📖 Сейчас: "+x.name:"☕ Сейчас перемена";
+    endText="Закончится в "+fmt(x.end);
+  }else{
+    const upcoming=events.find(x=>x.start>now);
+    if(upcoming){
+      remaining=Math.ceil((upcoming.start-now)*60);
+      status="⏳ До начала: "+(upcoming.type==="lesson"?upcoming.name:"перемены");
+      endText="Начало в "+fmt(upcoming.start);
+    }
+  }
+  const mm=Math.floor(remaining/60), ss=remaining%60;
+  document.getElementById("timer").textContent=String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");
+  document.getElementById("status").textContent=status;
+  document.getElementById("ends").textContent=endText;
+  document.getElementById("bar").style.width=progress+"%";
+  document.getElementById("nextName").textContent=nextLesson?lessonNames[nextLesson.index]:"Следующих уроков сегодня нет";
+  document.getElementById("nextTime").textContent=nextLesson?"Начало в "+fmt(nextLesson.start):"";
+  document.getElementById("schedule").innerHTML=events.map((x,i)=>`
+    <div class="item ${i===active?"active":""}">
+      <span>${x.type==="lesson"?"📘":"☕"} ${x.name}</span>
+      <span class="time">${fmt(x.start)}–${fmt(x.end)}</span>
+    </div>`).join("");
+}
+update();setInterval(update,1000);
+</script>
+</body>
+</html>
